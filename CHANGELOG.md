@@ -2,6 +2,13 @@
 
 All notable changes to **AppResearchKit** are documented in this file.
 
+## [1.2.0] - 2026-12-22
+
+### Added
+- **App Store Guideline 3.1.2 Paywall Compliance & Dark-Pattern Audit** (`research/monetization.py`): 100% offline 6-rule audit (`audit_paywall_compliance_312`) benchmarked against 2026 App Store Review enforcement — flags Free-Trial Toggle paywalls (`3.1.2`), missing Restore Purchases / Terms / Privacy links (`3.1.2(c)`), missing post-trial renewal disclosure (`3.1.2(c)`), fake countdown/urgency dark patterns (`2.3.2 / 3.1.2(a)`), annual-price weekly/monthly masking (`3.1.2(c) / 2.3.1`), and incentivized 5-star review copy (`3.2.2(x)`).
+- **HTML Report & SwiftUI `DESIGN.md` Integration** (`research/html_report.py`, `research/insights.py`): automatically renders the 0–100 risk score and per-guideline findings inside standalone offline HTML reports and exported `DESIGN.md` specs.
+- **Regression Tests** (`tests/test_p37_paywall_312_audit.py`): verifies compliant paywalls, 2026 dark-pattern triggers, HTML/`DESIGN.md` output, and MCP v2.2.0 invariants (29 tools, 0 `delete_*`).
+
 ## [1.1.0] - 2026-12-22
 
 ### Added

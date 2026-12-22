@@ -248,4 +248,22 @@ def render_design_md(app, sess=None, app_tokens=None, pain_mapping=None):
                 lines.append("  - 建议：%s" % act)
         lines.append("")
 
+    if sess and (sess.get("frames") or sess.get("paywallAudit312")):
+        from research import monetization as _mon
+        pw_audit = sess.get("paywallAudit312") or _mon.audit_paywall_compliance_312(
+            sess.get("frames") or [], sess.get("chapters")
+        )
+        if pw_audit and pw_audit.get("paywallFrameCount", 0) > 0:
+            lines += ["## 5. App Store 3.1.2 付费墙合规与暗模式审计", ""]
+            lines.append("- **风险评分**：`%d/100`（级别：`%s`，审计付费墙帧数：%d）" % (
+                pw_audit.get("riskScore", 0), pw_audit.get("riskLevel", "low"), pw_audit.get("paywallFrameCount", 0)
+            ))
+            for fd in (pw_audit.get("findings") or []):
+                lines.append("- **[%s · %s] %s**：%s" % (
+                    fd.get("guideline"), fd.get("severity"), fd.get("title"), fd.get("detail")
+                ))
+            if not pw_audit.get("findings"):
+                lines.append("- 全部 6 项 3.1.2 常见拒审暗模式检测均已通过。")
+            lines.append("")
+
     return "\n".join(lines).strip() + "\n"

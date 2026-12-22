@@ -970,3 +970,201 @@ def validate_paywall_remote_config(cfg):
                 if bk in tg and not isinstance(tg.get(bk), bool):
                     errs.append("trialGuard.%s 必须为布尔值" % bk)
     return len(errs) == 0, errs
+
+
+# ── P37: App Store Guideline 3.1.2 / 2.3.2 Paywall Compliance & Dark-Pattern Audit ──
+_P37_TOGGLE_TRIAL_KWS = (
+    "free trial enabled",
+    "enable free trial",
+    "not sure yet",
+    "free trial toggle",
+    "开启免费试用",
+    "免费试用开关",
+    "试用已开启",
+)
+_P37_RESTORE_KWS = ("restore purchase", "restore purchases", "restore", "恢复购买", "恢复订阅")
+_P37_TERMS_KWS = ("terms of use", "terms of service", "terms", "eula", "使用条款", "服务条款", "用户协议")
+_P37_PRIVACY_KWS = ("privacy policy", "privacy", "隐私政策", "隐私协议")
+_P37_TRIAL_OFFER_KWS = (
+    "free trial", "days free", "day free", "try free", "first month", "first week",
+    "免费试用", "天免费", "首月", "首周",
+)
+_P37_RENEWAL_DISCLOSURE_KWS = (
+    "auto-renew", "auto renew", "automatically renews", "cancel anytime", "then ",
+    "after trial", "per year", "per month", "per week", "/year", "/yr", "/month", "/mo", "/week", "/wk",
+    "自动续费", "自动续订", "随时取消", "之后", "/年", "/月", "/周",
+)
+_P37_URGENCY_KWS = (
+    "only today", "today only", "limited time", "offer expires", "expires in",
+    "last chance", "one-time offer", "one time offer",
+    "仅限今日", "限时优惠", "限时特惠", "即将失效", "最后机会", "倒计时",
+)
+_P37_BREAKDOWN_KWS = ("/week", "/wk", "per week", "/month", "/mo", "per month", "每周", "每月")
+_P37_ANNUAL_KWS = ("annual", "yearly", "year", "12 months", "年付", "包年", "年度")
+_P37_ANNUAL_TOTAL_KWS = ("billed annually", "billed yearly", "/year", "/yr", "per year", "按年计费", "按年扣费", "/年")
+_P37_INCENTIVIZED_REVIEW_KWS = (
+    "rate 5 stars", "5-star review", "five star review", "review for reward",
+    "五星好评", "给五星", "好评解锁",
+)
+_P37_COUNTDOWN_RE = re.compile(r"\b\d{1,2}:\d{2}(?::\d{2})?\b")
+
+
+def audit_paywall_compliance_312(frames, chapters=None):
+    """对采集到的付费墙帧执行 100% 离线 App Store 3.1.2 / 2.3.2 合规与暗模式审计。"""
+    frames = [f for f in (frames or []) if isinstance(f, dict)]
+    paywall_idxs = set()
+    for ch in (chapters or []):
+        if isinstance(ch, dict) and ch.get("type") == "paywall":
+            for idx in (ch.get("frameIdxs") or []):
+                paywall_idxs.add(idx)
+
+    pw_frames = []
+    for f in frames:
+        idx = f.get("idx")
+        tags = [str(t).lower() for t in (f.get("tags") or [])]
+        ocr_low = (f.get("ocrText") or "").lower()
+        is_pw = (
+            idx in paywall_idxs
+            or "paywall" in tags
+            or (not paywall_idxs and _contains_any(ocr_low, (
+                "subscribe", "free trial", "unlock pro", "restore purchase",
+                "订阅", "免费试用", "解锁专业版", "恢复购买",
+            )))
+        )
+        if is_pw:
+            pw_frames.append(f)
+
+    if not pw_frames:
+        return {
+            "paywallFrameCount": 0,
+            "riskScore": 0,
+            "riskLevel": "none",
+            "passedChecks": [],
+            "findings": [],
+            "summary": "未检测到付费墙帧，跳过 3.1.2 审计。",
+        }
+
+    combined_low = "\n".join((f.get("ocrText") or "").lower() for f in pw_frames)
+    all_idxs = [f.get("idx") for f in pw_frames if f.get("idx") is not None]
+    findings = []
+    passed = []
+
+    # 1. Free-trial toggle paywall (2026 Apple Guideline 3.1.2 mass-rejection pattern)
+    toggle_idxs = [f.get("idx") for f in pw_frames if _contains_any((f.get("ocrText") or "").lower(), _P37_TOGGLE_TRIAL_KWS)]
+    if toggle_idxs:
+        findings.append({
+            "ruleId": "toggle_trial_paywall",
+            "guideline": "3.1.2",
+            "severity": "high",
+            "title": "疑似 Free Trial Toggle 开关付费墙（2026 高频拒审）",
+            "detail": "检测到免费试用开关文案；2026 年起 App Review 频繁按 3.1.2 拒绝用开关切换试用/年付的付费墙，建议改用并排透明套餐卡。",
+            "frameIdxs": toggle_idxs,
+        })
+    else:
+        passed.append("no_toggle_trial_paywall")
+
+    # 2. Missing Restore Purchases / Terms / Privacy links on paywall
+    missing_legal = []
+    if not _contains_any(combined_low, _P37_RESTORE_KWS):
+        missing_legal.append("Restore Purchases")
+    if not _contains_any(combined_low, _P37_TERMS_KWS):
+        missing_legal.append("Terms / EULA")
+    if not _contains_any(combined_low, _P37_PRIVACY_KWS):
+        missing_legal.append("Privacy Policy")
+    if missing_legal:
+        findings.append({
+            "ruleId": "missing_restore_or_legal",
+            "guideline": "3.1.2(c)",
+            "severity": "high",
+            "title": "付费墙缺少必备恢复购买或法务入口",
+            "detail": "付费墙可见文本中未检测到：%s。" % "、".join(missing_legal),
+            "frameIdxs": all_idxs,
+        })
+    else:
+        passed.append("has_restore_terms_privacy")
+
+    # 3. Free trial / intro offer without post-trial renewal price disclosure
+    has_trial_offer = _contains_any(combined_low, _P37_TRIAL_OFFER_KWS)
+    has_renewal_info = _contains_any(combined_low, _P37_RENEWAL_DISCLOSURE_KWS)
+    if has_trial_offer and not has_renewal_info:
+        findings.append({
+            "ruleId": "missing_renewal_disclosure",
+            "guideline": "3.1.2(c)",
+            "severity": "high",
+            "title": "展示免费试用或首期优惠但缺少续费价格披露",
+            "detail": "付费墙突出展示试用/首期优惠，但未清晰写明试用到期后的周期价格、自动续费或随时取消说明。",
+            "frameIdxs": all_idxs,
+        })
+    else:
+        passed.append("has_renewal_disclosure")
+
+    # 4. Fake urgency / countdown scarcity dark pattern
+    urgency_idxs = [
+        f.get("idx") for f in pw_frames
+        if _contains_any((f.get("ocrText") or "").lower(), _P37_URGENCY_KWS)
+        or _P37_COUNTDOWN_RE.search(f.get("ocrText") or "")
+    ]
+    if urgency_idxs:
+        findings.append({
+            "ruleId": "fake_urgency_scarcity",
+            "guideline": "2.3.2 / 3.1.2(a)",
+            "severity": "medium",
+            "title": "存在倒计时或紧迫感稀缺暗模式文案",
+            "detail": "检测到倒计时数字或限时紧迫文案，可能触发 App Review 2.3.2 误导性 UI 审核风险。",
+            "frameIdxs": urgency_idxs,
+        })
+    else:
+        passed.append("no_fake_urgency")
+
+    # 5. Annual plan masked as weekly/monthly breakdown without clear annual charge
+    has_annual = _contains_any(combined_low, _P37_ANNUAL_KWS)
+    has_breakdown = _contains_any(combined_low, _P37_BREAKDOWN_KWS)
+    has_annual_total = _contains_any(combined_low, _P37_ANNUAL_TOTAL_KWS)
+    if has_annual and has_breakdown and not has_annual_total:
+        findings.append({
+            "ruleId": "annual_price_masking",
+            "guideline": "3.1.2(c) / 2.3.1",
+            "severity": "medium",
+            "title": "年付套餐拆分展示周/月均价但弱化实际年付扣费",
+            "detail": "检测到年付套餐以周/月拆算展示价格，但缺少明确的按年计费总额（billed annually / per year）披露。",
+            "frameIdxs": all_idxs,
+        })
+    else:
+        passed.append("clear_annual_billing")
+
+    # 6. Incentivized 5-star review copy
+    review_idxs = [
+        f.get("idx") for f in pw_frames
+        if _contains_any((f.get("ocrText") or "").lower(), _P37_INCENTIVIZED_REVIEW_KWS)
+    ]
+    if review_idxs:
+        findings.append({
+            "ruleId": "incentivized_review_copy",
+            "guideline": "3.2.2(x) / 5.6.3",
+            "severity": "high",
+            "title": "检测到诱导五星好评文案",
+            "detail": "付费墙或引导流程包含五星好评引导/奖励文案，易触发 3.2.2(x) 拒审。",
+            "frameIdxs": review_idxs,
+        })
+    else:
+        passed.append("no_incentivized_review")
+
+    weights = {"high": 25, "medium": 15, "low": 5}
+    risk_score = min(100, sum(weights.get(x["severity"], 10) for x in findings))
+    if risk_score >= 50:
+        risk_level = "high"
+    elif risk_score >= 15:
+        risk_level = "medium"
+    else:
+        risk_level = "low"
+
+    return {
+        "paywallFrameCount": len(pw_frames),
+        "riskScore": risk_score,
+        "riskLevel": risk_level,
+        "passedChecks": passed,
+        "findings": findings,
+        "summary": "审计 %d 个付费墙帧：命中 %d 项风险（风险分 %d/100，级别 %s）。" % (
+            len(pw_frames), len(findings), risk_score, risk_level
+        ),
+    }

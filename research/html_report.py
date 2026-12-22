@@ -11,6 +11,7 @@ import hashlib
 import html
 import io
 import json
+from research import monetization
 import os
 import re
 
@@ -179,6 +180,7 @@ def compact_session_dump(app, sess, frames, image_path_resolver, max_height=900,
         "telemetry": sess.get("telemetrySummary") or None,
         "designTokens": sess.get("designTokensSummary") or None,
         "reviewInsights": sess.get("reviewInsights") or None,
+        "paywallAudit312": sess.get("paywallAudit312") or monetization.audit_paywall_compliance_312(frames, sess.get("chapters")),
         "chapters": compact_chapters,
         "frames": compact_frames,
         "autoActions": list(sess.get("autoActions") or [])[-40:],
@@ -295,6 +297,7 @@ body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSy
     <div class="bench" id="telemetry-box" style="display:none"></div>
     <div class="bench" id="design-box" style="display:none"></div>
     <div class="bench" id="reviews-box" style="display:none"></div>
+    <div class="bench" id="pw312-box" style="display:none"></div>
     <div class="bench" id="sosa-bench"></div>
   </section>
 </main>
@@ -395,6 +398,16 @@ body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSy
       riEl.style.display = "block";
       const rowsHtml = ri.chapterHotspots.slice(0,4).map(h => `<div class="bench-row"><strong>${h.chapterTitle} (${h.painCount} 条低分痛点)</strong>${(h.topPains||[]).map(p=>p.painLabel).join(' · ')}</div>`).join("");
       riEl.innerHTML = `<div style="font-size:12.5px;font-weight:700;margin-bottom:6px">竞品 1–2 星差评章节热点</div>${rowsHtml}`;
+    }
+    const pw312 = D.paywallAudit312;
+    const pw312El = document.getElementById("pw312-box");
+    if(pw312 && pw312.paywallFrameCount > 0){
+      pw312El.style.display = "block";
+      const color = pw312.riskLevel === "high" ? "#dc2626" : (pw312.riskLevel === "medium" ? "#d97706" : "#16a34a");
+      const items = (pw312.findings && pw312.findings.length)
+        ? pw312.findings.map(x => `<div class="bench-row"><strong>[${x.guideline}] ${x.title}</strong>${x.detail}</div>`).join("")
+        : `<div class="bench-row"><strong>全部 6 项 3.1.2 规则通过</strong>未发现常见付费墙拒审暗模式。</div>`;
+      pw312El.innerHTML = `<div style="font-size:12.5px;font-weight:700;margin-bottom:6px;color:${color}">App Store 3.1.2 付费墙合规审计（风险分 ${pw312.riskScore}/100）</div>${items}`;
     }
     const b = D.sosa2026 || {};
     document.getElementById("sosa-bench").innerHTML = `
