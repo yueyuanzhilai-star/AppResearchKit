@@ -220,12 +220,18 @@ def render_design_md(app, sess=None, app_tokens=None, pain_mapping=None):
 
     tel = (sess or {}).get("telemetrySummary") or {}
     if tel.get("detectedSdks"):
-        lines += ["## 4. 零解密观测到的商业化与归因 SDK", ""]
+        lines += ["## 4. 零解密观测到的商业化、归因与 AI 推理 SDK", ""]
         for sdk in tel["detectedSdks"]:
             chs_txt = "、".join(sdk.get("chapters") or []) or "-"
             lines.append("- **%s**（%s）：首次出现 `%.1fs`，关联章节：%s" % (
                 sdk.get("sdk"), sdk.get("categoryLabel") or sdk.get("category"), float(sdk.get("firstT") or 0.0), chs_txt
             ))
+        if tel.get("aiBackends"):
+            ai_names = "、".join(x.get("sdk") or "" for x in tel["aiBackends"])
+            lines.append("- **AI 推理栈**：%s" % ai_names)
+        if tel.get("prePermissionTrackers"):
+            early_names = "、".join("%s(%.1fs)" % (x.get("sdk"), float(x.get("firstT") or 0.0)) for x in tel["prePermissionTrackers"])
+            lines.append("- **权限前触发归因警示**：%s（在权限弹窗前或冷启动首屏即发起外联）" % early_names)
         lines.append("")
 
     if pain_mapping and (pain_mapping.get("chapterHotspots") or pain_mapping.get("painClusters")):

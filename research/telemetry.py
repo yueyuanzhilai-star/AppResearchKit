@@ -20,6 +20,7 @@ CATEGORY_LABELS = {
     "attribution": "归因与买量",
     "analytics": "产品分析与推送",
     "experiment": "A/B 实验与配置",
+    "ai_backend": "AI 与大模型推理",
 }
 
 # ((domain_labels...), sdk_name, category)
@@ -73,6 +74,50 @@ _SDK_FINGERPRINT_SPECS = (
     (("launchdarkly", "com"), "LaunchDarkly", "experiment"),
     (("optimizely", "com"), "Optimizely", "experiment"),
     (("growthbook", "io"), "GrowthBook", "experiment"),
+    (("split", "io"), "Split.io", "experiment"),
+    (("eppo", "cloud"), "Eppo", "experiment"),
+    (("configcat", "com"), "ConfigCat", "experiment"),
+    (("flagsmith", "com"), "Flagsmith", "experiment"),
+    # 扩展订阅与 Web2App 支付
+    (("revenuecat", "app"), "RevenueCat", "subscription"),
+    (("superwall", "me"), "Superwall", "subscription"),
+    (("stripe", "com"), "Stripe", "subscription"),
+    (("paddle", "com"), "Paddle Web2App", "subscription"),
+    (("paddle", "io"), "Paddle Web2App", "subscription"),
+    # 扩展广告与移动归因网络
+    (("tr", "snapchat", "com"), "Snap Ads", "attribution"),
+    (("sc-static", "net"), "Snap Ads", "attribution"),
+    (("unity3d", "com"), "Unity Ads", "attribution"),
+    (("vungle", "com"), "Liftoff / Vungle", "attribution"),
+    (("ironsrc", "mobi"), "ironSource", "attribution"),
+    (("mintegral", "com"), "Mintegral", "attribution"),
+    (("pangle-global", "com"), "Pangle", "attribution"),
+    # 扩展分析、会话回放与消息触达
+    (("telemetrydeck", "com"), "TelemetryDeck", "analytics"),
+    (("datadoghq", "com"), "Datadog", "analytics"),
+    (("bugsnag", "com"), "Bugsnag", "analytics"),
+    (("instabug", "com"), "Instabug", "analytics"),
+    (("intercom", "io"), "Intercom", "analytics"),
+    (("clevertap-prod", "com"), "CleverTap", "analytics"),
+    (("mparticle", "com"), "mParticle", "analytics"),
+    (("clarity", "ms"), "Microsoft Clarity", "analytics"),
+    (("fullstory", "com"), "FullStory", "analytics"),
+    # AI 与大模型推理后端（零解密 SNI/DNS 识别）
+    (("api", "openai", "com"), "OpenAI API", "ai_backend"),
+    (("api", "anthropic", "com"), "Anthropic Claude API", "ai_backend"),
+    (("generativelanguage", "googleapis", "com"), "Google Gemini API", "ai_backend"),
+    (("openrouter", "ai"), "OpenRouter", "ai_backend"),
+    (("api", "deepseek", "com"), "DeepSeek API", "ai_backend"),
+    (("api", "groq", "com"), "Groq API", "ai_backend"),
+    (("api", "elevenlabs", "io"), "ElevenLabs Voice API", "ai_backend"),
+    (("fal", "run"), "Fal.ai", "ai_backend"),
+    (("api", "fal", "ai"), "Fal.ai", "ai_backend"),
+    (("api", "replicate", "com"), "Replicate", "ai_backend"),
+    (("api", "perplexity", "ai"), "Perplexity API", "ai_backend"),
+    (("api", "mistral", "ai"), "Mistral AI API", "ai_backend"),
+    (("api", "together", "xyz"), "Together AI", "ai_backend"),
+    (("api", "fireworks", "ai"), "Fireworks AI", "ai_backend"),
+    (("api", "x", "ai"), "xAI Grok API", "ai_backend"),
 )
 
 SDK_FINGERPRINTS = tuple(
@@ -516,12 +561,63 @@ def align_telemetry_to_chapters(events, sess, session_start_ts=None):
         for k, v in sorted(dom_counts.items(), key=lambda kv: (-kv[1], kv[0]))[:30]
     ]
 
+    first_perm_t = None
+    for ch in by_chapter:
+        if ch.get("chapterType") == "permission":
+            ch_ts = [e.get("t", 0.0) for e in norm_events if e.get("chapterType") == "permission"]
+            if ch_ts:
+                t_min = min(ch_ts)
+                if first_perm_t is None or t_min < first_perm_t:
+                    first_perm_t = t_min
+
+    # Also check session chapters directly for earliest permission frame timestamp
+    if first_perm_t is None and isinstance(sess, dict):
+        f_by_idx = {f.get("idx"): float(f.get("t") or 0.0) for f in (sess.get("frames") or []) if isinstance(f, dict)}
+        for ch in (sess.get("chapters") or []):
+            if isinstance(ch, dict) and ch.get("type") == "permission":
+                for idx in (ch.get("frameIdxs") or []):
+                    if idx in f_by_idx:
+                        if first_perm_t is None or f_by_idx[idx] < first_perm_t:
+                            first_perm_t = f_by_idx[idx]
+
+    ai_backends = [
+        {
+            "sdk": s["sdk"],
+            "domains": s.get("domains") or [],
+            "firstT": s.get("firstT", 0.0),
+            "chapters": s.get("chapters") or [],
+            "count": s.get("count", 0),
+        }
+        for s in detected_sdks
+        if s.get("category") == "ai_backend"
+    ]
+
+    pre_permission_trackers = []
+    for s in detected_sdks:
+        if s.get("category") != "attribution":
+            continue
+        chs = s.get("chapters") or []
+        fired_early = (
+            (first_perm_t is not None and float(s.get("firstT") or 0.0) < first_perm_t)
+            or any(c in ("splash", "value_prop") for c in chs)
+        )
+        if fired_early:
+            pre_permission_trackers.append({
+                "sdk": s["sdk"],
+                "domains": s.get("domains") or [],
+                "firstT": s.get("firstT", 0.0),
+                "chapters": chs,
+                "count": s.get("count", 0),
+            })
+
     return {
         "zeroDecryption": True,
         "totalEvents": len(norm_events),
         "uniqueDomains": len(dom_counts),
         "sdkCount": len(detected_sdks),
         "detectedSdks": detected_sdks,
+        "aiBackends": ai_backends,
+        "prePermissionTrackers": pre_permission_trackers,
         "byCategory": by_category,
         "byChapter": by_chapter,
         "topDomains": top_domains,

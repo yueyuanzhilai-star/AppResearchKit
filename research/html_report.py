@@ -375,7 +375,13 @@ body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSy
     if(tel && tel.detectedSdks && tel.detectedSdks.length){
       telEl.style.display = "block";
       const badges = tel.detectedSdks.map(x => `<span class="chip" title="${(x.chapters||[]).join(' / ')}">${x.sdk} · ${x.categoryLabel||x.category}</span>`).join("");
-      telEl.innerHTML = `<div style="font-size:12.5px;font-weight:700;margin-bottom:6px">商业化与归因 SDK 指纹（零解密 SNI/DNS）</div><div class="chips">${badges}</div>`;
+      const aiNote = (tel.aiBackends && tel.aiBackends.length)
+        ? `<div style="margin-top:6px;font-size:12px"><b>AI 推理后端：</b>${tel.aiBackends.map(x => `${x.sdk} (${Number(x.firstT||0).toFixed(1)}s)`).join(" · ")}</div>`
+        : "";
+      const earlyNote = (tel.prePermissionTrackers && tel.prePermissionTrackers.length)
+        ? `<div style="margin-top:6px;font-size:12px;color:#d97706"><b>权限前触发归因：</b>${tel.prePermissionTrackers.map(x => `${x.sdk} (${Number(x.firstT||0).toFixed(1)}s)`).join(" · ")}</div>`
+        : "";
+      telEl.innerHTML = `<div style="font-size:12.5px;font-weight:700;margin-bottom:6px">商业化、归因与 AI SDK 指纹（零解密 SNI/DNS）</div><div class="chips">${badges}</div>${aiNote}${earlyNote}`;
     }
     const dt = D.designTokens;
     const dtEl = document.getElementById("design-box");

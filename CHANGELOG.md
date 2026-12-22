@@ -2,6 +2,16 @@
 
 All notable changes to **AppResearchKit** are documented in this file.
 
+## [1.1.0] - 2026-12-22
+
+### Added
+- **Zero-Decryption AI & LLM Backend SNI Detection** (`research/telemetry.py`): expanded SDK fingerprint catalog from 45 to 76 endpoints across 5 categories, adding `ai_backend` detection for OpenAI, Anthropic Claude, Google Gemini, DeepSeek, Groq, ElevenLabs, Fal.ai, Replicate, OpenRouter, Perplexity, Mistral, Together, Fireworks, and xAI — plus Stripe, Paddle Web2App, TelemetryDeck, Datadog, Snap Ads, Unity Ads, and ConfigCat.
+- **Pre-Permission Tracker Audit** (`research/telemetry.py`, `research/html_report.py`, `research/insights.py`): automatically flags third-party attribution/ad SDKs that fire before the ATT `permission` prompt (or on `splash` / `value_prop` step 1) and surfaces both the AI inference stack and early tracker warnings in offline HTML reports and SwiftUI `DESIGN.md` exports.
+- **Regression Tests** (`tests/test_p36_ai_sni_and_tracker_audit.py`): verifies AI SNI matching, pre-permission tracker alignment, HTML/`DESIGN.md` rendering, and MCP v2.2.0 invariants (29 tools, 0 `delete_*`).
+
+### Fixed
+- **GitHub Actions CI Matrix** (`.github/workflows/ci.yml`): upgraded to `actions/checkout@v5`, `actions/setup-python@v6` (Node.js 24 native), and Python `["3.11", "3.12", "3.13"]` on Ubuntu 26.04 while keeping `scripts/privacy_check.py` Python 3.9 AST verification on every commit.
+
 ## [1.0.0] - 2026-12-22
 
 ### Added
