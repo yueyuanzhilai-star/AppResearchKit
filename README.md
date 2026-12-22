@@ -1,0 +1,52 @@
+# AppResearchKit
+
+**100% local, zero-jailbreak iOS & macOS App Teardown Workbench — turn live onboarding, paywalls, and user flows into UTG maps, network SDK telemetry, SwiftUI `DESIGN.md` specs, and offline HTML reports.**
+
+[English](README.md) | [简体中文](README.zh-CN.md)
+
+## Why AppResearchKit?
+
+Product managers, indie developers, and growth engineers spend hours manually taking screenshots of competitor onboarding funnels, paywalls, and pricing tiers—only to end up with a messy folder of unnamed PNGs.
+
+**AppResearchKit** runs 100% locally on macOS (zero cloud uploads, zero paid SaaS subscriptions, zero jailbreak, zero binary decryption) to automate structured product research:
+
+- **Vigil EFSM Safety Guard (`research/safety_guard.py`)**: Autonomous UI exploration with hard guardrails that intercept StoreKit/Touch ID purchase sheets, prevent accidental purchases, auto-recover from out-of-app escapes, and break UI loops via a 3-tier hash detector.
+- **Two-Layer Onboarding & Paywall Chapters (`research/chapters.py`)**: Classifies every captured frame into 13 macro chapters (`splash`, `value_prop`, `quiz`, `personalizing`, `warmup`, `permission`, `signup`, `paywall`, `exit_offer`, `post_purchase`, `home`, `feature`, `settings`) and conversion psychology patterns (`trial_timeline`, `free_trial_toggle`, `exit_discount`, `fake_loading`, etc.).
+- **Zero-Decryption TLS SNI / DNS Telemetry (`research/telemetry.py`)**: Aligns third-party SDK & API traffic (RevenueCat, Adapty, AppsFlyer, Firebase, PostHog, etc.) to exact UI steps without MITM certificates or jailbreak.
+- **1-2 Star Review Pain-Point Mapping & SwiftUI `DESIGN.md` (`research/insights.py`)**: Maps real App Store negative reviews to the exact UI chapter where friction occurs and exports a ready-to-use `DESIGN.md` spec (color palette, typography, paywall structure, and user pain points).
+- **Offline Single-File HTML Teardown Report (`research/html_report.py`)**: Exports a self-contained HTML report with an interactive SVG UI Transition Graph (UTG), chapter filter, telemetry timeline, and full-screen lightbox.
+- **Optional Local VLM Slow-Path Grounding (`research/vlm_grounding.py`)**: Plugs into local OpenAI-compatible vision models (Ollama / LM Studio on localhost) when OCR misses icon-only close/skip buttons.
+- **Local MCP Server v2.2.0 (`research/mcp_server.py`)**: 29 structured tools (23 read-only + 6 controlled write-back, zero destructive delete tools) so Claude Desktop, Cursor, or any MCP client can query your teardown library directly.
+
+## Quick Start
+
+```bash
+git clone <YOUR_REPO_URL>
+cd AppResearchKit
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+
+# Launch local web workbench at localhost:8765
+./appr serve
+
+# Or start the local Stdio MCP Server (29 tools, v2.2.0)
+./appr mcp
+```
+
+## Run Tests & Privacy Gate
+
+```bash
+python3 scripts/privacy_check.py
+python3 -m unittest discover -s tests -p "test_p*.py"
+```
+
+## Privacy & Ethical Boundaries
+
+- **100% Local Storage**: All captured frames, videos, and session JSONs live strictly inside your local `data/` directory (gitignored by default).
+- **No DRM Bypass / No Binary Decryption**: Works purely on visible UI, Apple Vision OCR, accessibility trees, and unencrypted TLS SNI / DNS metadata.
+- **Zero Destructive MCP Tools**: The built-in MCP server exposes zero `delete_*` tools by design.
+
+## License
+
+MIT — see [LICENSE](LICENSE).

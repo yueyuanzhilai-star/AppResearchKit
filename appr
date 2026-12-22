@@ -1,0 +1,11 @@
+#!/bin/zsh
+# 一键启动：首次运行自动创建 Python 虚拟环境并编译原生媒体辅助工具
+cd "$(dirname "$0")"
+if [ ! -x .venv/bin/python ]; then
+  python3 -m venv .venv && .venv/bin/pip install -q -r requirements.txt
+fi
+if [ ! -x bin/media_helper ] || [ research/media_helper.swift -nt bin/media_helper ]; then
+  mkdir -p bin
+  swiftc -O -parse-as-library research/media_helper.swift -o bin/media_helper
+fi
+exec .venv/bin/python appr.py "$@"

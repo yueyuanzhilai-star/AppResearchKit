@@ -1,0 +1,333 @@
+<!doctype html>
+<html lang="zh-CN" class="preload">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="本地自托管 App 拆解与变现调研工作台：支持真机与 Mac 窗口采集、AI 自动巡航、OCR 全文检索、竞品对比与 IAP 试用追踪。">
+  <title>App 拆解库 · ScreensLab</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="#/">
+        <span class="brand-logo" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="5" y="2" width="14" height="20" rx="3.2"/>
+            <path d="M9 6h6"/>
+            <path d="M9 11l2.2 2L15 9.5"/>
+          </svg>
+        </span>
+        <span class="brand-text">
+          <strong>App 拆解库</strong>
+          <small>Mobile Flow & Monetization</small>
+        </span>
+      </a>
+
+      <nav class="top-nav" aria-label="主导航">
+        <a href="#/" data-nav="library">
+          <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+          <span>应用库</span>
+        </a>
+        <a href="#/capture" data-nav="capture">
+          <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M10 18h4"/></svg>
+          <span>采集台</span>
+        </a>
+        <a href="#/compare" data-nav="compare">
+          <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M12 3v18"/></svg>
+          <span>竞品对比</span>
+        </a>
+        <a href="#/screens" data-nav="screens">
+          <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+          <span>截图库</span>
+        </a>
+        <div class="nav-more-wrap" id="navMoreWrap">
+          <button type="button" class="nav-more-btn" id="navMoreBtn" aria-expanded="false">
+            <span>更多工具</span>
+            <span id="trialBadge" class="nav-badge hidden"></span>
+            <svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+          </button>
+          <div class="dropdown-menu nav-more-menu hidden" id="navMoreMenu">
+            <a class="menu-item" href="#/trials" data-nav="trials">
+              <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg>
+              <span>试用记录（防扣费台账）</span>
+            </a>
+            <a class="menu-item" href="#/collections" data-nav="collections">
+              <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+              <span>灵感板</span>
+            </a>
+            <a class="menu-item" href="#/blueprints" data-nav="blueprints">
+              <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>
+              <span>立项蓝图</span>
+            </a>
+          </div>
+        </div>
+      </nav>
+
+      <div class="top-actions">
+        <button id="cmdKBtn" class="cmd-trigger" type="button" title="快速搜索文案或应用 (⌘K)" aria-label="快速搜索文案或应用">
+          <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+          <span>搜文案 / App</span>
+          <kbd>⌘K</kbd>
+        </button>
+        <div id="capPill" class="pill hidden"></div>
+        <a id="devPill" class="pill pill-link" href="#/capture" title="点击打开采集台管理设备">检测设备…</a>
+        <button id="themeBtn" class="icon-btn" type="button" title="切换明暗主题" aria-label="切换明暗主题"></button>
+      </div>
+    </div>
+  </header>
+
+  <main id="view" tabindex="-1"></main>
+
+  <!-- 全屏检视灯箱 -->
+  <div id="lightbox" class="lightbox hidden" role="dialog" aria-modal="true" aria-label="全屏画面检视灯箱">
+    <div class="lb-inner">
+      <div class="lb-stage">
+        <div class="lb-stage-bar">
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+            <span id="lbStageBadge" class="lb-badge"></span>
+            <div id="lbModeTabs" class="lb-mode-tabs hidden">
+              <button type="button" class="lb-tab on" data-mode="img">静态截图</button>
+              <button type="button" class="lb-tab" data-mode="vid">阶段视频</button>
+              <button type="button" class="lb-tab hidden" id="lbFullVidBtn" data-mode="full">全片</button>
+            </div>
+          </div>
+          <span class="muted small">Esc 关闭，← → 切页，空格切视频</span>
+        </div>
+        <button class="lb-nav lb-prev" type="button" title="上一张 (←)" aria-label="上一张">
+          <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+        </button>
+        <div class="lb-img-wrap">
+          <div class="lb-phone-frame" id="lbFrameBox">
+            <img id="lbImg" alt="页面原图" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==">
+            <video id="lbVid" class="hidden" controls playsinline></video>
+          </div>
+        </div>
+        <button class="lb-nav lb-next" type="button" title="下一张 (→)" aria-label="下一张">
+          <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
+        </button>
+      </div>
+
+      <aside class="lb-side">
+        <div class="lb-head">
+          <div style="min-width:0">
+            <div id="lbTitle" class="lb-title"></div>
+            <div id="lbSub" class="muted small" style="margin-top:2px"></div>
+            <div id="lbMetaExtra" class="tagline" style="margin-top:6px"></div>
+          </div>
+          <button class="icon-btn lb-close" type="button" title="关闭 (Esc)" aria-label="关闭">
+            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+          </button>
+        </div>
+
+        <div class="lb-section" id="lbTagsSection">
+          <div class="lb-label">页面类型 <span class="muted small">快捷键 1~0</span></div>
+          <div id="lbTags" class="tag-picker"></div>
+        </div>
+
+        <div class="lb-section hidden" id="lbPlacementSection">
+          <div class="lb-label" style="display:flex;justify-content:space-between;align-items:center">
+            <span>变现触发位 (Placement)</span>
+            <span class="muted small" id="lbPlacementHint">自动推断</span>
+          </div>
+          <select id="lbPlacementSel"></select>
+        </div>
+
+        <div class="lb-section" id="lbNoteSection">
+          <div class="lb-label" style="display:flex;justify-content:space-between">
+            <span>拆解笔记</span>
+            <span class="muted small" id="lbSaveState">自动保存</span>
+          </div>
+          <textarea id="lbNote" rows="4" placeholder="记录转化钩子、定价锚点、默认选项、关闭按钮延迟等观察…"></textarea>
+          <div class="lb-cite-row" id="lbCiteRow">
+            <select id="lbCiteField" title="选择要写入的拆解维度"></select>
+            <button id="lbCiteBtn" class="btn soft sm" type="button" title="把本帧编号与观察笔记一键记入该 App 的结构化拆解">📌 记入拆解</button>
+          </div>
+        </div>
+
+        <div id="lbAnatomyWrap" class="lb-section hidden">
+          <div class="lb-label" style="display:flex;align-items:center;justify-content:space-between">
+            <span>Paywall 版式骨架</span>
+            <span class="muted small" id="lbAnatomyScore"></span>
+          </div>
+          <div id="lbAnatomyBody" class="anatomy-box"></div>
+        </div>
+
+        <div id="lbOcrWrap" class="lb-section">
+          <div class="lb-label" style="display:flex;align-items:center;justify-content:space-between">
+            <span>画面识别文字 (本地 OCR)</span>
+            <button id="lbCopyOcr" class="btn ghost sm" type="button">复制文案</button>
+          </div>
+          <pre id="lbOcr" class="ocr-box"></pre>
+        </div>
+
+        <div id="lbDesignGuardWrap" class="lb-section hidden">
+          <div class="lb-label" style="display:flex;align-items:center;justify-content:space-between">
+            <span>Design Tokens &amp; 4.3 视觉门禁</span>
+            <span class="guard-pill" id="lbGuardBadge"></span>
+          </div>
+          <div id="lbGuardBody" class="anatomy-box"></div>
+        </div>
+
+        <div id="lbSimilarWrap" class="lb-section hidden">
+          <div class="lb-label" style="display:flex;align-items:center;justify-content:space-between">
+            <span>全库视觉相似参考</span>
+            <span class="muted small" id="lbSimilarCount"></span>
+          </div>
+          <div id="lbSimilarGrid" class="lb-sim-grid"></div>
+        </div>
+
+        <div class="lb-actions">
+          <a id="lbOpen" class="btn ghost" target="_blank" rel="noopener">原图</a>
+          <a id="lbGoApp" class="btn soft hidden" href="#/">打开应用详情</a>
+          <button id="lbSimilarBtn" class="btn ghost" type="button" title="按版式与配色查找全库相似界面">找相似</button>
+          <button id="lbGuardBtn" class="btn ghost" type="button" title="抽取 Design Tokens 并校验 Apple 4.3 视觉防撞脸门禁">4.3 查重</button>
+          <button id="lbCollect" class="btn soft" type="button">收藏</button>
+          <button id="lbHide" class="btn ghost" type="button">隐藏</button>
+          <button id="lbDelete" class="btn danger ghost" type="button">删除</button>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- 专题灵感收藏板弹窗 -->
+  <div id="collectModal" class="cmd-modal collect-modal hidden" role="dialog" aria-modal="true" aria-label="收藏到专题灵感板">
+    <div class="collect-dialog">
+      <div class="collect-head">
+        <div style="min-width:0">
+          <strong id="collectTitle">收藏到灵感板</strong>
+          <div id="collectSub" class="muted small" style="margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></div>
+        </div>
+        <button id="collectClose" class="icon-btn" type="button" title="关闭 (Esc)" aria-label="关闭">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div id="collectList" class="collect-list"></div>
+      <form id="collectNewForm" class="collect-new">
+        <input type="text" id="collectNewName" placeholder="新建灵感板名称，如「引导问卷参考」" autocomplete="off">
+        <button type="submit" class="btn sm">新建并加入</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- 全局快速命令面板 (⌘K) -->
+  <div id="cmdModal" class="cmd-modal hidden" role="dialog" aria-modal="true" aria-label="快速搜索与跳转">
+    <div class="cmd-dialog">
+      <div class="cmd-head">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+        <input type="text" id="cmdInput" placeholder="搜索已收录 App、跳转页面，或回车搜索截图库 OCR 文案…" autocomplete="off">
+        <kbd class="cmd-esc">Esc</kbd>
+      </div>
+      <div id="cmdList" class="cmd-list"></div>
+      <div class="cmd-foot">
+        <span><kbd>↑</kbd><kbd>↓</kbd> 选择</span>
+        <span><kbd>↵</kbd> 打开</span>
+        <span><kbd>Esc</kbd> 关闭</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 批量导入月营收 / 下载估算弹窗 -->
+  <div id="batchRevModal" class="cmd-modal collect-modal hidden" role="dialog" aria-modal="true" aria-label="批量导入营收与下载估算">
+    <div class="collect-dialog batch-rev-dialog">
+      <div class="collect-head">
+        <div style="min-width:0">
+          <strong>批量导入商业数据（月营收 / 月下载 / RPD）</strong>
+          <div class="muted small" style="margin-top:2px">从 Sensor Tower / 点点数据复制表格或按「应用名或BundleID, 月营收, 月下载」粘贴多行</div>
+        </div>
+        <button id="batchRevClose" class="icon-btn" type="button" title="关闭 (Esc)" aria-label="关闭">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="batch-rev-body">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+          <div class="rev-field">
+            <label for="batchPeriodSel">统一统计口径</label>
+            <select id="batchPeriodSel">
+              <option value="近30天" selected>近30天</option>
+              <option value="上月">上月</option>
+              <option value="季度月均">季度月均</option>
+              <option value="历史累计">历史累计</option>
+            </select>
+          </div>
+          <div class="rev-field">
+            <label for="batchSourceInp">统一数据来源</label>
+            <input type="text" id="batchSourceInp" value="Sensor Tower" placeholder="Sensor Tower / 点点数据">
+          </div>
+        </div>
+        <textarea id="batchRevInput" rows="5" placeholder="示例（支持逗号、Tab 或分号分隔，数字支持 k / m / w 简写）：&#10;Clean AI, 180k, 120k&#10;com.example.demoapp, 1.2m, 300k&#10;TranslateAll, 95000, 80000"></textarea>
+        <div id="batchRevPreview" class="batch-preview-wrap"></div>
+      </div>
+      <div class="collect-new" style="justify-content:space-between;align-items:center">
+        <span id="batchRevSummary" class="muted small">等待解析…</span>
+        <div style="display:flex;gap:8px">
+          <button type="button" class="btn ghost sm" id="batchRevCancel">取消</button>
+          <button type="button" class="btn sm" id="batchRevApply" disabled>确认导入更新</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- App Store 搜索 / 链接直达 / 批量入库弹窗 -->
+  <div id="storeAddModal" class="cmd-modal collect-modal hidden" role="dialog" aria-modal="true" aria-label="从 App Store 添加或批量入库">
+    <div class="collect-dialog store-modal-dialog">
+      <div class="collect-head">
+        <div style="min-width:0">
+          <strong>从 App Store 添加 / 批量导入</strong>
+          <div class="muted small" style="margin-top:2px">支持关键词、App Store 应用链接、开发者主页链接、App ID 或 Bundle ID</div>
+        </div>
+        <button id="storeAddClose" class="icon-btn" type="button" title="关闭 (Esc)" aria-label="关闭">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="store-modal-tabs">
+        <div class="segmented" id="storeAddTabs">
+          <button type="button" data-sat="search" class="on">搜索 / 链接直达</button>
+          <button type="button" data-sat="batch">批量链接 / ID 导入</button>
+        </div>
+      </div>
+      <div id="storeAddSearchPane" class="store-modal-body">
+        <div class="store-search-row">
+          <select id="saPlatform" style="width:76px"><option value="ios">iOS</option><option value="mac">Mac</option></select>
+          <select id="saCountry" style="width:126px"></select>
+          <input type="search" id="saQuery" placeholder="粘贴 apps.apple.com 链接、Bundle ID、App ID 或搜索词…" style="flex:1;min-width:180px" autocomplete="off">
+          <button type="button" class="btn sm" id="saSearchBtn">搜索</button>
+        </div>
+        <div id="saHint" class="small muted hidden"></div>
+        <div id="saResults" class="store-results-list">
+          <div class="muted small" style="padding:20px 8px;text-align:center">输入关键词、粘贴 App Store 链接或开发者主页链接即可快速检索并入库</div>
+        </div>
+      </div>
+      <div id="storeAddBatchPane" class="store-modal-body hidden">
+        <div class="store-batch-opts">
+          <div class="rev-field">
+            <label for="saBatchCountry">默认商店地区（URL 未带国别时生效）</label>
+            <select id="saBatchCountry"></select>
+          </div>
+          <div class="rev-field">
+            <label for="saBatchPlatform">默认平台</label>
+            <select id="saBatchPlatform"><option value="ios">iOS</option><option value="mac">Mac</option></select>
+          </div>
+          <label class="ios-switch" style="align-self:flex-end;padding-bottom:6px">
+            <input type="checkbox" id="saBatchRefresh">
+            <span class="track"></span>
+            <span>刷新已在库应用</span>
+          </label>
+        </div>
+        <textarea id="saBatchInput" rows="5" placeholder="每行一条（最多 30 条），支持混合粘贴：&#10;https://apps.apple.com/us/app/id6448311069&#10;com.kainsuite.carface&#10;6740606431"></textarea>
+        <div id="saBatchPreview" class="batch-preview-wrap"></div>
+      </div>
+      <div id="storeAddBatchFoot" class="collect-new hidden" style="justify-content:space-between;align-items:center">
+        <span id="saBatchSummary" class="muted small">等待解析…</span>
+        <div style="display:flex;gap:8px">
+          <button type="button" class="btn ghost sm" id="saBatchCancel">取消</button>
+          <button type="button" class="btn sm" id="saBatchApply" disabled>开始批量导入</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+  <script src="/app.js"></script>
+</body>
+</html>
