@@ -1,0 +1,17 @@
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+*.tmp
+.DS_Store
+bin/media_helper
+data/
+.env
+.env.*
+*.p8
+*.pem
+*.key
+*.sqlite*
+.locks/
+*.log
+dist/
